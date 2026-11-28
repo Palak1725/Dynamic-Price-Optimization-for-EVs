@@ -531,3 +531,41 @@ The final system aims to connect historical EV charging behavior with intelligen
 | **Optimization** | Dynamic price calculation with economic and grid constraints |
 | **Output** | Optimized EV charging tariff in ₹/kWh |
 
+
+
+
+
+
+
+
+
+
+
+
+# Dynamic Price Optimization of EV Charging — System Architecture
+
+## 1. Overview
+This document describes the implemented pipeline for analyzing Caltech Adaptive Charging Network (ACN) EV charging sessions, detecting operational load regimes using a Gaussian Hidden Markov Model (HMM), and computing revenue-neutral dynamic Time-of-Use (TOU) prices in Python.
+
+## 2. Repository Layout
+- `src/cleaned_dataset.py`: Session extraction, timestamp/timezone handling, filtering, and duration/rate calculations from Caltech ACN JSON data.
+- `src/hourly_feature_engineering.py`: Hourly time-series construction, occupancy and transformer load ratio calculations, and SCE TOU tariff assignment (54 stalls, 150 kW transformer).
+- `src/hmm_train_final.py`: Gaussian HMM training, deterministic state ordering (`0: Surplus`, `1: Nominal`, `2: Peak Stress` by mean transformer load), and Viterbi decoding.
+- `src/pricing_engine.py`: Dynamic TOU price optimization under revenue-neutrality constraints (`±1%`) using `L-BFGS-B`.
+- `src/phase5_1_demand_response.py`: Demand elasticity modeling (`-1.2`, `-0.8`, `-0.4` across regimes).
+- `src/phase5_2_load_response.py`: Load and backtest evaluation across charging periods.
+- `trained_models/`, `figures/`, `outputs/`: Saved HMM artifacts, plots, and evaluation outputs.
+
+## 3. Data & Feature Pipeline
+1. **Session Cleaning (`cleaned_dataset.py`):** Parses Caltech ACN session records (`sessionID`, `stationID`, `connectionTime`, `disconnectionTime`, `doneChargingTime`, `kWhDelivered`), standardizes timestamps, removes invalid/zero-energy sessions, and computes session, active charging, and idle durations.
+2. **Hourly Feature Engineering (`hourly_feature_engineering.py`):** Aggregates sessions onto an hourly index, computes `occupancy_rate` (based on 54 charging stalls) and `transformer_load_ratio` (based on a 150 kW transformer), and maps baseline Southern California Edison (SCE) TOU tariffs (`$0.15` / `$0.28` / `$0.48/kWh` weekday; `$0.13` / `$0.18/kWh` weekend).
+
+## 4. Regime Detection (Gaussian HMM)
+- **Observation Vector (`hmm_train_final.py`):** Normalized 2D continuous observation vector `o_t = [occupancy_rate, transformer_load_ratio]^T`.
+- **States:** Decoded via Viterbi and ordered by ascending mean transformer load into `0` (Surplus), `1` (Nominal), and `2` (Peak Stress).
+
+## 5. Dynamic Pricing & Evaluation
+- **Multiplicative TOU Pricing (`pricing_engine.py`):** Adjusts the baseline SCE tariff `P_SCE(t)` by a regime/TLR-dependent factor: `P_dynamic(t) = P_SCE(t) * [1 + delta(S_t, TLR_t)]` (`-30%` in Surplus, `0%` in Nominal, and `+5%` to `+20%` in Peak Stress, subject to solver bounds).
+- **Optimization Objective:** Solves for dynamic multipliers using `scipy.optimize.minimize` with `L-BFGS-B` while enforcing revenue neutrality within `±1%` of baseline revenue (no vehicle SOC input is assumed, as Caltech ACN lacks SOC data).
+- **Evaluation (`phase5_1_demand_response.py`, `phase5_2_load_response.py`):** Evaluates price response with elasticities `-1.2`, `-0.8`, and `-0.4` and reports historical backtest metrics (e.g., 2019 evaluation: `-7.03%` peak load reduction, `9.280` PAR, `-8.1%` congestion hours).
+
