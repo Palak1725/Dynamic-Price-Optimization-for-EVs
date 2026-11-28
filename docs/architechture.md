@@ -1,47 +1,3 @@
-
-
-**Demand Function**
-
-                      Q(P | S) = Q_base × (P / P_base)^ε
-
-Where:
-
-- Q = Predicted charging demand.
-- P = Dynamic charging price.
-- Q_base = Baseline demand.
-- P_base = Baseline charging price.
-- ε = Price elasticity for the operational state.
-
-**Optimization Objective**
-
-Maximize:
-
-                      Profit = (P − C_wholesale) × Q(P | S) − Grid Overload Penalty
-
-**Grid Overload Penalty**
-
-If Load ≤ Safe Capacity:
-                        
-                        Penalty = 0
-
-If Load > Safe Capacity:
-
-                        Penalty = κ × (Load − Safe Capacity)^2
-
-
-
-**Pricing Constraints**
-
-                        P_min = C_wholesale + δ
-                        
-                        P_min ≤ P_optimal ≤ P_max
-
-
-
-
-
-
-
 # Dynamic Price Optimization of EV Charging
 
 ## 1. Project Overview
@@ -431,18 +387,15 @@ The system adjusts the SCE base tariff according to the identified operational s
 
 The pricing formula is:
 
-\[
-P_{dynamic}(t) =
-P_{SCE}(t)\times[1+\delta(S_t,TLR_t)]
-\]
+              P_dynamic(t) = P_SCE(t) × [1 + δ(S_t, TLR_t)]
 
 Where:
 
-- \(P_{dynamic}(t)\) = Dynamic charging price.
-- \(P_{SCE}(t)\) = SCE base electricity tariff.
-- \(S_t\) = Identified HMM operational state.
-- \(TLR_t\) = Transformer Load Ratio.
-- \(\delta\) = State-based pricing adjustment.
+- P_dynamic(t) = Dynamic charging price.
+- P_SCE(t) = SCE base electricity tariff.
+- S_t = Identified HMM operational state.
+- TLR_t = Transformer Load Ratio.
+- delta = State-based pricing adjustment.
 
 **State-Based Price Adjustments**
 
@@ -472,18 +425,15 @@ The implemented demand response model uses the following price elasticity assump
 
 The demand response relationship is represented by:
 
-\[
-Q(P)=Q_{base}
-\left(\frac{P}{P_{base}}\right)^\epsilon
-\]
+                              Q(P) = Q_base × (P / P_base)^ε
 
 Where:
 
-- \(Q(P)\) = Estimated demand at the adjusted price.
-- \(Q_{base}\) = Baseline charging demand.
-- \(P\) = Dynamic charging price.
-- \(P_{base}\) = Base electricity price.
-- \(\epsilon\) = Price elasticity.
+- Q(P) = Predicted charging demand.
+- P = Dynamic charging price.
+- Q_base = Baseline demand.
+- P_base = Baseline charging price.
+- ε = Price elasticity for the operational state.
 
 These elasticity values are model assumptions and should not be interpreted as empirically estimated consumer response coefficients.
 
@@ -507,18 +457,12 @@ The objective is to adjust the charging price schedule while keeping the optimiz
 
 The revenue neutrality condition is represented as:
 
-\[
-\left|
-\frac{R_{optimized}-R_{baseline}}
-{R_{baseline}}
-\right|\times100
-\leq 1\%
-\]
+                Revenue Neutrality = |(Optimized Revenue - Baseline Revenue) / Baseline Revenue| × 100 ≤ 1%
 
 Where:
 
-- \(R_{optimized}\) = Revenue under optimized prices.
-- \(R_{baseline}\) = Revenue under baseline prices.
+- R_optimized = Revenue under optimized prices.
+- R_baseline= Revenue under baseline prices.
 
 **Optimization Algorithm:**
 
